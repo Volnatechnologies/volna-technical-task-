@@ -2,60 +2,233 @@
 
 **Volna Technologies | Engineering | Internal use only**  
 **Task ID:** VT-ENG-JAVA-001  
-**Assigned role:** Java Spring Boot Developer  
-**Delivery target:** 3 working days (12–16 working hours); team lead confirms dates.
+**Role:** Java Spring Boot Developer
 
-## 1. Objective
+## 1. Project Overview
 
-Build a locally runnable REST API that enables a support team to create, track, update and resolve customer issues. This is an initial employee development assignment, not a recruitment assessment. Demonstrate ownership, maintainable code, reliable delivery and clear communication. No frontend is required. Use fictional customer data only.
+The Customer Support Ticket Management API is a locally runnable REST API built with Spring Boot. It enables a support team to create, retrieve, update, filter, track, and resolve customer support tickets.
 
-## 2. Technology stack
+The application uses MySQL for persistent storage and follows a layered architecture to separate API handling, business logic, database access, and data validation.
 
-- Java 17 or later; Spring Boot 3.x; Maven
-- Spring Web, Spring Data JPA, Bean Validation
-- PostgreSQL or MySQL
-- JUnit 5 and Mockito
-- Git and Postman (or equivalent)
+No frontend is included.
 
-## 3. Data model
+## 2. Technology Stack
 
-| Field | Requirement |
-| --- | --- |
-| id | Generated unique identifier |
-| customerName | Required, nonblank |
-| customerEmail | Required, valid email |
+| Technology | Version / Usage |
+|---|---|
+| Java | 24.0.1 (Java 17+ compatible) |
+| Spring Boot | 3.5.16 |
+| Maven | 3.9.6 |
+| Spring Web | REST API development |
+| Spring Data JPA | Database persistence |
+| Hibernate | ORM |
+| MySQL | 8.0.42 |
+| Bean Validation | Request validation |
+| JUnit 5 | Automated testing |
+| Mockito | Service-layer unit testing |
+| Postman | API testing |
+
+## 3. Features
+
+- Create support tickets with automatic ID and timestamps.
+- Retrieve all tickets or retrieve an individual ticket.
+- Filter tickets by status and priority.
+- Update customer details, title, description, and priority.
+- Enforce valid ticket lifecycle transitions.
+- Restrict deletion to CLOSED tickets.
+- Validate incoming requests.
+- Return centralized, consistent error responses.
+- Persist ticket data in MySQL.
+
+### Ticket lifecycle
+
+Allowed transitions:
+
+`OPEN → IN_PROGRESS → RESOLVED → CLOSED`
+
+Additional allowed transition:
+
+`RESOLVED → IN_PROGRESS`
+
+CLOSED is a terminal state.
+
+## 4. Project Architecture
+
+The application follows a layered Spring Boot architecture.
+
+```text
+src/
+├── main/
+│   ├── java/com/volna/support/
+│   │   ├── config/
+│   │   ├── controller/
+│   │   │   └── TicketController.java
+│   │   ├── dto/
+│   │   │   ├── CreateTicketRequest.java
+│   │   │   ├── UpdateTicketRequest.java
+│   │   │   ├── UpdateTicketStatusRequest.java
+│   │   │   └── TicketResponse.java
+│   │   ├── entity/
+│   │   │   ├── Ticket.java
+│   │   │   ├── Priority.java
+│   │   │   └── TicketStatus.java
+│   │   ├── exception/
+│   │   │   ├── GlobalExceptionHandler.java
+│   │   │   ├── ResourceNotFoundException.java
+│   │   │   ├── InvalidTicketStateException.java
+│   │   │   └── TicketDeletionNotAllowedException.java
+│   │   ├── repository/
+│   │   │   └── TicketRepository.java
+│   │   ├── service/
+│   │   │   └── TicketService.java
+│   │   └── TicketManagementApplication.java
+│   └── resources/
+│       └── application.properties
+└── test/
+    └── java/com/volna/support/
+        ├── TicketManagementApplicationTests.java
+        ├── TicketRepositoryIntegrationTest.java
+        └── service/
+            └── TicketServiceTest.java
+```
+
+### Layer responsibilities
+
+- **Controller:** Handles HTTP requests and responses.
+- **Service:** Implements ticket business rules and transaction management.
+- **Repository:** Performs database operations using Spring Data JPA.
+- **Entity:** Defines the ticket database model and enums.
+- **DTO:** Controls request validation and response structure.
+- **Exception:** Centralizes API exception handling.
+
+Constructor injection is used for dependencies.
+
+## 5. Ticket Data Model
+
+| Field | Description |
+|---|---|
+| id | Auto-generated unique identifier |
+| customerName | Required customer name |
+| customerEmail | Required valid email |
 | title | Required, 5–120 characters |
 | description | Required, 10–2000 characters |
-| priority | Required: LOW, MEDIUM, HIGH |
-| status | OPEN, IN_PROGRESS, RESOLVED, CLOSED; defaults to OPEN |
-| createdAt | Automatically populated on creation |
-| updatedAt | Automatically maintained on updates |
+| priority | LOW, MEDIUM, HIGH |
+| status | OPEN, IN_PROGRESS, RESOLVED, CLOSED |
+| createdAt | Automatically populated |
+| updatedAt | Automatically maintained |
 
-Persist all changes in the database. Store enums as strings. Do not accept client-controlled IDs or timestamps.
+New tickets always start with OPEN status. IDs and timestamps are not accepted from clients.
 
-## 4. Business rules
+## 6. Prerequisites
 
-- New tickets always start in OPEN.
-- Allowed transitions: OPEN → IN_PROGRESS → RESOLVED → CLOSED.
-- RESOLVED may also return to IN_PROGRESS. CLOSED is terminal.
-- Reject invalid transitions with HTTP 409.
-- Only CLOSED tickets may be deleted (sandbox rule, not a production retention policy).
-- Unknown IDs return HTTP 404.
-- PUT updates editable ticket details but must preserve status.
-- Invalid inputs return HTTP 400 with meaningful messages.
+Install the following:
 
-## 5. API contract
+- JDK 17 or later
+- Apache Maven 3.9+
+- MySQL Server 8.0+
+- Git
+- Postman or an equivalent REST client
 
-| Method | Endpoint | Expected success |
-| --- | --- | --- |
-| POST | `/api/tickets` | 201 Created |
-| GET | `/api/tickets` | 200 OK; optional status and priority filters |
-| GET | `/api/tickets/{id}` | 200 OK |
-| PUT | `/api/tickets/{id}` | 200 OK |
-| PATCH | `/api/tickets/{id}/status` | 200 OK |
-| DELETE | `/api/tickets/{id}` | 204 No Content |
+The implementation was developed and verified using Java 24.0.1, Maven 3.9.6, and MySQL 8.0.42.
 
-Example create request:
+## 7. Database Setup
+
+Start your local MySQL server and create the database:
+
+```sql
+CREATE DATABASE ticket_management;
+```
+
+The application uses Hibernate schema generation with `ddl-auto=update` for local development.
+
+## 8. Environment Configuration
+
+Database credentials are supplied through environment variables.
+
+The application reads:
+
+- `DB_URL`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+
+### Windows PowerShell
+
+Set the variables in the terminal where you will run Maven:
+
+```powershell
+$env:DB_URL="jdbc:mysql://localhost:3306/ticket_management"
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD="YOUR_MYSQL_PASSWORD"
+```
+
+Replace the password placeholder with your local MySQL password.
+
+Do not commit actual credentials or local environment files.
+
+### Application configuration
+
+`src/main/resources/application.properties`:
+
+```properties
+spring.application.name=ticket-management
+
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false
+```
+
+## 9. Running the Application
+
+Clone the repository and navigate to the project directory.
+
+Run the automated tests:
+
+```bash
+mvn clean test
+```
+
+Build the application:
+
+```bash
+mvn clean package
+```
+
+Start the application:
+
+```bash
+mvn spring-boot:run
+```
+
+The API runs locally at:
+
+`http://localhost:8080`
+
+Base endpoint:
+
+`http://localhost:8080/api/tickets`
+
+## 10. REST API Endpoints
+
+| Method | Endpoint | Description | Success |
+|---|---|---|---|
+| POST | `/api/tickets` | Create a ticket | 201 |
+| GET | `/api/tickets` | Retrieve all tickets | 200 |
+| GET | `/api/tickets/{id}` | Retrieve a ticket by ID | 200 |
+| PUT | `/api/tickets/{id}` | Update ticket details | 200 |
+| PATCH | `/api/tickets/{id}/status` | Update ticket status | 200 |
+| DELETE | `/api/tickets/{id}` | Delete a CLOSED ticket | 204 |
+
+### Create a ticket
+
+`POST /api/tickets`
+
+Request:
 
 ```json
 {
@@ -67,109 +240,171 @@ Example create request:
 }
 ```
 
-Example status update request:
+A newly created ticket receives OPEN status automatically.
 
-```json
-{"status":"IN_PROGRESS"}
-```
+### Retrieve tickets
 
-Example filtering: `GET /api/tickets?status=OPEN&priority=HIGH`. When both filters are provided, apply both. Return an empty array when no tickets match.
+`GET /api/tickets`
 
-Suggested error response (format may be improved consistently):
+Retrieve an individual ticket:
+
+`GET /api/tickets/1`
+
+### Filter tickets
+
+Filter by status:
+
+`GET /api/tickets?status=OPEN`
+
+Filter by priority:
+
+`GET /api/tickets?priority=HIGH`
+
+Apply both filters:
+
+`GET /api/tickets?status=OPEN&priority=HIGH`
+
+When no tickets match, the API returns an empty array.
+
+### Update ticket details
+
+`PUT /api/tickets/1`
+
+Request:
 
 ```json
 {
-  "status": 409,
-  "message": "Invalid ticket status transition"
+  "customerName": "Demo Customer",
+  "customerEmail": "updated@example.com",
+  "title": "Account login issue",
+  "description": "Customer is unable to access the account.",
+  "priority": "MEDIUM"
 }
 ```
 
-## 6. Architecture and engineering standards
+The existing ticket status is preserved.
 
-Suggested package layout under `src/main/java/com/volna/support/`:
+### Update ticket status
 
-```text
-controller/     REST endpoints
-service/        Business rules and transactions
-repository/     Database access
-entity/         JPA entities and enums
-dto/            Request and response objects
-exception/      Centralized exception handling
-config/         Application configuration
+`PATCH /api/tickets/1/status`
+
+Request:
+
+```json
+{
+  "status": "IN_PROGRESS"
+}
 ```
 
-Use constructor injection, clear naming, DTOs rather than exposing persistence entities, centralized exception handling and appropriate transaction boundaries. Avoid unnecessary complexity. Keep credentials outside source control. Do not expose the application publicly; authentication is optional for this local-only task.
+Only permitted lifecycle transitions are accepted.
 
-## 7. Local setup and documentation
+### Delete a ticket
 
-The employee must complete this section with actual verified setup instructions before handover. Suggested configuration variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`. Provide an example configuration without secrets and document how to create the database. Do not commit local credentials, IDE artifacts or build outputs.
+`DELETE /api/tickets/1`
 
-Expected Maven commands (after the project has been implemented):
+Only tickets with CLOSED status can be deleted.
+
+## 11. Error Handling
+
+The application uses centralized exception handling.
+
+| HTTP status | Scenario |
+|---|---|
+| 400 Bad Request | Invalid input, validation failure, or invalid enum value |
+| 404 Not Found | Ticket ID does not exist |
+| 409 Conflict | Invalid status transition or deletion of a non-CLOSED ticket |
+
+Example validation response:
+
+```json
+{
+  "customerEmail": "Please provide a valid email address"
+}
+```
+
+Example invalid transition response:
+
+```json
+{
+  "error": "Invalid ticket status transition from IN_PROGRESS to CLOSED"
+}
+```
+
+## 12. Automated Testing
+
+The project includes:
+
+- JUnit 5 tests.
+- Mockito-based service-layer unit tests.
+- A Spring Boot application context test.
+- A MySQL-backed repository integration test.
+
+Run all tests:
 
 ```bash
 mvn clean test
-mvn clean package
-mvn spring-boot:run
 ```
 
-Document the Java/Maven versions, database setup, environment variables, server port, API collection location and any limitations. These commands are intended instructions, not a claim that this starter repository already contains runnable code.
+### Verified test results
 
-## 8. Git workflow
+**Latest recorded result: 10 tests passed, 0 failures, 0 errors.**
 
-Clone the company repository using the URL provided by the team lead. Use `develop` as the integration branch and create a feature branch:
+Coverage includes:
 
-```bash
-git clone <company-repository-url>
-cd customer-support-ticket-api
-git checkout develop
-git pull origin develop
-git checkout -b feature/VT-ENG-JAVA-001
-```
+- Ticket creation and default status.
+- Ticket retrieval and missing ticket handling.
+- Ticket updates while preserving status.
+- Valid and invalid status transitions.
+- Closed-ticket deletion.
+- Rejection of deletion for non-CLOSED tickets.
+- Database persistence and retrieval through MySQL.
 
-The team lead must create `develop` before these commands are used. Commit meaningful changes daily, push your feature branch and open a pull request targeting `develop`. Do not push directly to `main` or merge your own changes without approval. Never force-push shared branches.
+## 13. API Testing Collection
 
-Example commit messages:
+API requests were manually tested using Postman.
+
+The Postman collection will be maintained in the project repository for repeatable API verification.
+
+## 14. Git Workflow
+
+Development is performed on:
+
+`feature/VT-ENG-JAVA-001`
+
+The intended integration branch is:
+
+`develop`
+
+Push the feature branch and open a pull request targeting `develop`. Do not push directly to `main` or merge the pull request without approval.
+
+Use meaningful commit messages, for example:
 
 ```text
 feat: implement ticket creation and retrieval
 feat: enforce ticket lifecycle transitions
-test: cover validation and invalid status transitions
-docs: add local setup and API usage instructions
+test: add service and database integration tests
+docs: document setup and API usage
 ```
 
-## 9. Delivery milestones
+## 15. Known Limitations
 
-| Day | Expected progress |
-| --- | --- |
-| 1 | Project setup, database model, create and retrieve APIs |
-| 2 | Update, lifecycle, delete and filtering APIs; validation and error handling |
-| 3 | Automated tests, documentation, final verification and walkthrough |
+- The application is intended for local development and demonstration.
+- Authentication and authorization are not implemented.
+- Pagination and sorting are not implemented.
+- Hibernate schema auto-update is configured for local development, not production database migrations.
+- The application is not intended to be publicly exposed.
 
-Send a daily update to the team lead: completed work, next steps, blockers, and branch/commit or PR link. Raise blockers promptly rather than waiting until the deadline.
+## 16. Final Handover
 
-## 10. Testing and acceptance checklist
+The handover includes:
 
-- [ ] Application starts locally with documented configuration.
-- [ ] Valid ticket creation returns 201 and defaults to OPEN.
-- [ ] List, retrieve, edit and filter operations work.
-- [ ] Invalid email, missing fields and invalid lengths return 400.
-- [ ] Unknown ticket IDs return 404.
-- [ ] Allowed transitions succeed; invalid transitions return 409.
-- [ ] RESOLVED tickets can return to IN_PROGRESS.
-- [ ] Non-CLOSED deletion is rejected; CLOSED deletion returns 204.
-- [ ] Ticket data persists after application restart.
-- [ ] Automated tests cover key business rules and error paths; test command passes.
-- [ ] Postman collection or equivalent includes sample requests.
-- [ ] No credentials or real customer data are committed.
-- [ ] README contains verified setup instructions.
+- Spring Boot application source code.
+- MySQL database integration.
+- REST API endpoints.
+- Centralized exception handling.
+- Automated unit and integration tests.
+- Setup and API documentation.
+- Postman collection.
+- Feature branch and pull request for review.
 
-## 11. Optional enhancements
-
-After core requirements are complete, consider pagination and sorting, OpenAPI/Swagger documentation, Docker Compose or authentication. Optional work must not delay core delivery.
-
-## 12. Final handover
-
-Submit the feature branch and pull request link, complete source code, updated README, API collection and test results. Demonstrate the complete ticket lifecycle and explain design decisions, known limitations and any remaining work. The engineering team will review functionality, code structure, database design, testing, documentation and task ownership, and provide feedback and mentoring.
-
----
-Volna Technologies — Internal engineering assignment. Do not distribute company source code or internal materials externally without authorization.
+**Volna Technologies — Internal engineering assignment. Do not distribute company source code or internal materials externally without authorization.**
